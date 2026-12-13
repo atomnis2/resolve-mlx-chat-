@@ -1,0 +1,47 @@
+name: Build macOS DMG
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-dmg:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies and create-dmg
+        run: |
+          pip install -r requirements.txt
+          brew install create-dmg
+
+      - name: Build .app bundle with PyInstaller
+        run: |
+          pyinstaller --windowed --onedir --name "ResolveMLX Chat" main.py
+
+      - name: Package .dmg
+        run: |
+          mkdir -p dist/dmg
+          cp -R "dist/ResolveMLX Chat.app" dist/dmg/
+          create-dmg \
+            --volname "ResolveMLX Chat" \
+            --window-pos 200 120 \
+            --window-size 600 400 \
+            --icon-size 100 \
+            --app-drop-link 450 185 \
+            "dist/ResolveMLX-Chat-macOS.dmg" \
+            "dist/dmg/"
+
+      - name: Upload DMG to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/ResolveMLX-Chat-macOS.dmg
